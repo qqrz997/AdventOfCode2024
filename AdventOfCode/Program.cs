@@ -9,32 +9,19 @@ internal static class Program
     public static void Main()
     {
         Console.WriteLine("Advent of Code");
-
-        var problemSolutionInterface = typeof(IProblemSolution);
-        var problemSolutions = Assembly.GetExecutingAssembly().GetTypes()
-            .Where(t => t.IsClass && problemSolutionInterface.IsAssignableFrom(t));
-
-        var namespaceRegex = new Regex(@"Year(\d*)\.Day(\d*)", RegexOptions.Compiled);
-        
-        var problemInfoPairs = problemSolutions.ToDictionary(t =>
-        {
-            var match = namespaceRegex.Match(t.Namespace ?? string.Empty);
-            string year = match.Groups[1].Value;
-            string day = match.Groups[2].Value;
-            return new SolutionInfo(year, day);
-        });
-
         Console.WriteLine("Displaying available solutions:");
         
-        foreach (var group in problemInfoPairs.GroupBy(kvp => kvp.Key.Year))
+        var solutionInfoMap = ProblemUtil.GetProblemSolutions();
+        
+        foreach (var group in solutionInfoMap.GroupBy(kvp => kvp.Key.Year))
         {
-            var days = group.Select(kvp => int.Parse(kvp.Key.Day)).Order();
+            var days = group.Select(kvp => kvp.Key.Day).Order();
             Console.WriteLine($"Year {group.Key} - Days: {string.Join(", ", days)}");
         }
 
         var inputSolutionInfo = GetInputRoutine();
 
-        if (!problemInfoPairs.TryGetValue(inputSolutionInfo, out var selectedType))
+        if (!solutionInfoMap.TryGetValue(inputSolutionInfo, out var selectedType))
         {
             Console.WriteLine("Failed to get solution info for input...");
             Console.ReadKey();
@@ -74,16 +61,14 @@ internal static class Program
                 }
 
                 var match = inputRegex.Match(input);
-                var year = match.Groups[1].Value;
-                var day = match.Groups[2].Value;
+                var year = int.Parse(match.Groups[1].Value);
+                var day = int.Parse(match.Groups[2].Value);
                 var solutionInfo = new SolutionInfo(year, day);
-                if (problemInfoPairs.ContainsKey(solutionInfo))
+                if (solutionInfoMap.ContainsKey(solutionInfo))
                 {
                     return solutionInfo;
                 }
             }
         }
     }
-    
-    private record SolutionInfo(string Year, string Day);
 }
